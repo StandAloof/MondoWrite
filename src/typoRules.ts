@@ -94,6 +94,8 @@ export const TYPO_RULES: Record<string, TypoRules> = {
   ru: plain(GUILLEMETS, LOW_HIGH),
   uk: plain(GUILLEMETS, LOW_HIGH),
   tr: plain(ENGLISH, ENGLISH_SINGLE),
+  // 简体中文：大陆标准为 “” 和 ‘’，引号与标点前后不加空格，小数点用点（decimalComma: false 由 plain 覆写）。
+  zh: plain(ENGLISH, ENGLISH_SINGLE, { decimalComma: false }),
 };
 
 /** Langues qui ont leurs règles, dans l'ordre de la table (pour un menu). */

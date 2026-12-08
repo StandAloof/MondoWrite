@@ -141,4 +141,16 @@ describe("scènes et mots du scénario", () => {
     expect(sceneWords(sp, 9, 11)).toBe(6);
     expect(screenplayWords(null)).toBe(0);
   });
+
+  it("texte CJK : compte en caractères (字数), le texte latin garde ses mots", () => {
+    // 他今天去了北京。 = 7 caractères + 1 ponctuation
+    expect(elementWords({ type: "action", text: "他今天去了北京。" })).toBe(8);
+    // 我用iPhone 15写作。 = 我用 + iPhone + 15 + 写作 + 。
+    expect(elementWords({ type: "action", text: "我用iPhone 15写作。" })).toBe(7);
+    // Le dialogue et l'en-tête sont comptés pareil.
+    expect(elementWords({ type: "dialogue", text: "我不去。" })).toBe(4);
+    expect(elementWords({ type: "sceneHeading", text: "INT. 公寓 - NIGHT" })).toBe(4);
+    // Texte latin : le comptage par mots ne change pas.
+    expect(elementWords({ type: "action", text: "Il pleut sur la ville." })).toBe(5);
+  });
 });

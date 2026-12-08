@@ -81,6 +81,7 @@ Les règles de chaque langue sont dans [`src/typoRules.ts`](src/typoRules.ts). E
 | `ru` | Русский | «…» | „…“ | — | aucune |
 | `uk` | Українська | «…» | „…“ | — | aucune |
 | `tr` | Türkçe | “…” | ‘…’ | — | aucune |
+| `zh` | 简体中文 | “…” | ‘…’ | — | aucune |
 
 L'apostrophe est toujours `’` (U+2019). Les espaces insécables du français s'écrivent ` ` (insécable) et ` ` (fine insécable) si votre éditeur ne les montre pas.
 

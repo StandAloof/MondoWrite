@@ -4,6 +4,7 @@ import { fr } from "./fr";
 import { en } from "./en";
 import { es } from "./es";
 import { ca } from "./ca";
+import { zhCN } from "./zh-CN";
 // i18n:tests (ligne repère pour scripts/i18n.mjs, ne pas retirer)
 import { registerLang } from "./langs";
 
@@ -13,5 +14,6 @@ const ALL = {
   // i18n:all (ligne repère pour scripts/i18n.mjs, ne pas retirer)
   es,
   ca,
+  "zh-CN": zhCN,
 };
 for (const [code, file] of Object.entries(ALL)) registerLang(code as keyof typeof ALL, file);

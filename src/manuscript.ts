@@ -11,10 +11,105 @@ export type Manuscript = Record<string, string>;
 /** Scène sans texte : ni mot, ni image dans le texte (#87 : une scène faite d'une seule image reste écrite). */
 export const isBlank = (html: string | undefined) => !html || (plainText(html) === "" && !/<img\b[^>]*\bdata-media=/.test(html));
 
-/** Nombre de mots d'un texte (HTML de l'éditeur). Les apostrophes et traits d'union ne coupent pas un mot. */
+// --- CJK-aware counting -----------------------------------------------------
+// Chinese/Japanese/Korean don't use spaces between words. For CJK text we count
+// "characters" (字数): each Han character, kana, and full-width punctuation = 1 unit.
+// Latin words/numbers mixed in count as 1 unit each.
+// Curly quotes, ellipses, dashes (“” ‘’ … —) count only when adjacent to CJK text.
+
+const CJK_PUNCTUATION = "。，！？：；、《》「」『』【】（）…—·";
+const CJK_PUNCT_SET = new Set(CJK_PUNCTUATION.split(""));
+
+// Shared punctuation that counts only when adjacent to CJK
+const SHARED_PUNCTUATION = new Set(["\u201c", "\u201d", "\u2018", "\u2019", "\u2026", "\u2014", "\u2013"]); // “ ” ‘ ’ … — –
+
+/** Range check for one CJK character (Han, kana, Hangul, full-width forms, CJK punctuation). */
+function isCJKCode(code: number): boolean {
+  return (
+    (code >= 0x4e00 && code <= 0x9fff) ||   // CJK Unified Ideographs
+    (code >= 0x3400 && code <= 0x4dbf) ||   // CJK Extension A
+    (code >= 0x20000 && code <= 0x2ebff) || // CJK Extension B-F
+    (code >= 0x3040 && code <= 0x309f) ||   // Hiragana
+    (code >= 0x30a0 && code <= 0x30ff) ||   // Katakana
+    (code >= 0xac00 && code <= 0xd7af) ||   // Hangul syllables
+    (code >= 0xf900 && code <= 0xfaff) ||   // CJK Compatibility Ideographs
+    (code >= 0xff00 && code <= 0xffef)      // Halfwidth/Fullwidth forms
+  );
+}
+
+const isCJKChar = (ch: string) => isCJKCode(ch.codePointAt(0)!) || CJK_PUNCT_SET.has(ch);
+
+/** Returns true if the text contains a significant proportion of CJK characters. */
+function isPrimarilyCJK(text: string): boolean {
+  if (!text) return false;
+  let cjk = 0;
+  let total = 0;
+  for (const ch of text) {
+    if (isCJKChar(ch)) cjk++;
+    if (ch.codePointAt(0)! >= 0x20) total++; // count printable characters
+  }
+  return total > 0 && cjk / total > 0.3; // 30% threshold
+}
+
+/** Checks if a character at position i is adjacent to CJK text. */
+function isAdjacentToCJK(text: string, i: number): boolean {
+  const len = text.length;
+  // Check previous character
+  if (i > 0 && isCJKChar(text[i - 1])) return true;
+  // Check next character
+  if (i + 1 < len && isCJKChar(text[i + 1])) return true;
+  return false;
+}
+
+/** Counts units for CJK text: characters + full-width punctuation + Latin words + shared punctuation adjacent to CJK.
+ * The Latin-word regex is limited to ASCII letters/digits (plus their accents): `\p{L}` alone would
+ * swallow the neighbouring Han characters into the same "word" (« 15写作 » counts 15, then 写, then 作). */
+const LATIN_WORD = /^[A-Za-z0-9À-ÖØ-öø-ÿĀ-ž]+(?:[’'-][A-Za-z0-9À-ÖØ-öø-ÿĀ-ž]+)*/;
+const IS_LATIN_CHAR = /[A-Za-z0-9À-ÖØ-öø-ÿĀ-ž]/;
+
+function countCJKUnits(text: string): number {
+  if (!text) return 0;
+  let count = 0;
+  let i = 0;
+  const len = text.length;
+  while (i < len) {
+    const ch = text[i];
+    const isCJK = isCJKChar(ch);
+    const isSharedPunct = SHARED_PUNCTUATION.has(ch);
+
+    if (isCJK) {
+      count++;
+      i++;
+    } else if (isSharedPunct && isAdjacentToCJK(text, i)) {
+      // Shared punctuation (curly quotes, ellipsis, dashes) counts when next to CJK
+      count++;
+      i++;
+    } else if (IS_LATIN_CHAR.test(ch)) {
+      // Consume the whole Latin word/number (including internal apostrophes/hyphens)
+      const match = text.slice(i).match(LATIN_WORD);
+      if (match) {
+        count++;
+        i += match[0].length;
+      } else {
+        i++;
+      }
+    } else {
+      // Other characters (spaces, ASCII punctuation, etc.) - skip
+      i++;
+    }
+  }
+  return count;
+}
+
+/** Nombre de mots d'un texte (HTML de l'éditeur).
+ * Pour les textes CJK (chinois/japonais/coréen), compte en "caractères" (字数) :
+ * chaque sinogramme, kana, ponctuation pleine chasse = 1 unité ;
+ * chaque mot/nombre latin mélangé = 1 unité. */
 export function countWords(html: string | undefined): number {
   if (!html) return 0;
-  return plainText(withoutChoices(html)).match(/[\p{L}\p{N}]+(?:[’'-][\p{L}\p{N}]+)*/gu)?.length ?? 0;
+  const text = plainText(withoutChoices(html));
+  if (isPrimarilyCJK(text)) return countCJKUnits(text);
+  return text.match(/[\p{L}\p{N}]+(?:[’'-][\p{L}\p{N}]+)*/gu)?.length ?? 0;
 }
 
 export const totalWords = (manuscript: Manuscript, ids: string[]) => ids.reduce((sum, id) => sum + countWords(manuscript[id]), 0);

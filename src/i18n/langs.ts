@@ -38,6 +38,7 @@ const LOADERS = {
   // i18n:loaders (ligne repère pour scripts/i18n.mjs, ne pas retirer)
   es: () => import("./es").then((m) => m.es),
   ca: () => import("./ca").then((m) => m.ca),
+  "zh-CN": () => import("./zh-CN").then((m) => m.zhCN),
 } satisfies Record<string, () => Promise<Messages | Translation>>;
 
 export type Lang = keyof typeof LOADERS;
@@ -50,6 +51,7 @@ export const LANG_NAMES: Record<Lang, string> = {
   // i18n:names (ligne repère pour scripts/i18n.mjs, ne pas retirer)
   es: "Español",
   ca: "Català",
+  "zh-CN": "中文（中国）",
 };
 
 const isCommunity = (code: string): boolean => code !== "fr" && code !== "en";

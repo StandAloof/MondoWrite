@@ -111,6 +111,27 @@ describe("frappe selon la langue", () => {
     expect(smartType("-", "-", "en-gb")).toEqual({ remove: 1, insert: "–" });
   });
 
+  it("简体中文 : “ ” sans espaces, tiret cadratin, rien avant la ponctuation haute, point décimal", () => {
+    expect(quote("你好", "zh")).toBe("“你好”");
+    expect(quote("你好", "zh-CN")).toBe("“你好”");
+    expect(TYPO_RULES.zh.inner).toEqual(["‘", "’"]);
+    // " donne “ puis ”, selon la parité.
+    expect(smartType("他说 ", '"', "zh")).toEqual({ remove: 0, insert: "“" });
+    expect(smartType("他说 “你", '"', "zh")).toEqual({ remove: 0, insert: "”" });
+    expect(smartType("他说 “你好 ”", '"', "zh")).toEqual({ remove: 0, insert: "”" });
+    // Pas d'espace insécable dans les guillemets, rien avant ; : ! ?
+    expect(smartType("真的 ", "?", "zh")).toBeNull();
+    expect(smartType("真的", "!", "zh")).toBeNull();
+    expect(punct(":", "zh")).toBe(":");
+    expect(punct("?", "zh")).toBe("?");
+    // Tiret cadratin, apostrophe typographique.
+    expect(smartType("-", "-", "zh")).toEqual({ remove: 1, insert: "—" });
+    expect(smartType("l", "'", "zh")).toEqual({ remove: 0, insert: "’" });
+    // Points de suspension, virgule décimale.
+    expect(smartType("等等..", ".", "zh")).toEqual({ remove: 2, insert: "…" });
+    expect(csvSeparator("zh")).toBe(",");
+  });
+
   it("français : inchangé (« », insécables)", () => {
     expect(smartType("Il dit ", '"', "fr")).toEqual({ remove: 0, insert: `«${NBSP}` });
     expect(smartType(`Il dit «${NBSP}oui `, '"', "fr")).toEqual({ remove: 1, insert: `${NBSP}»` });

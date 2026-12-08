@@ -18,6 +18,30 @@ describe("compter les mots", () => {
     expect(countWords("<p>12 marches, 3 paliers</p>")).toBe(4);
   });
 
+  it("CJK (chinois/japonais/coréen) : compte en caractères (字数)", () => {
+    // 我今天去了北京。 = 7汉字 + 1标点 = 8
+    expect(countWords("<p>我今天去了北京。</p>")).toBe(8);
+    // 他说：“你好，世界！” = 他(1)说(1)：(1)”(1)你(1)好(1)，(1)世(1)界(1)！(1)” = 11
+    expect(countWords("<p>他说：“你好，世界！”</p>")).toBe(11);
+    // 我用iPhone 15写作。 = 我(1)用(1) iPhone(1词) 15(1数字) 写(1)作(1) 。(1) = 7
+    expect(countWords("<p>我用iPhone 15写作。</p>")).toBe(7);
+    // 日文测试：今日は東京へ行きます。 = 10字符 + 1标点 = 11
+    expect(countWords("<p>今日は東京へ行きます。</p>")).toBe(11);
+    // 韩文测试：나는 서울에 간다。 = 7字符 + 1标点 = 8
+    expect(countWords("<p>나는 서울에 간다。</p>")).toBe(8);
+  });
+
+  it("混合文本：CJK 为主时用字符数，拉丁词按词计", () => {
+    // 中文为主，夹杂英文单词：你(1)好(1) world(1词) 世(1)界(1) = 5
+    expect(countWords("<p>你好 world 世界</p>")).toBe(5);
+  });
+
+  it("非 CJK 文本：保持原有词计数行为", () => {
+    expect(countWords("<p>L'île n'est pas loin.</p>")).toBe(4);
+    expect(countWords("<p>She said: “Hello, world!”</p>")).toBe(4);
+    expect(countWords("<p>The quick brown fox jumps over the lazy dog.</p>")).toBe(9);
+  });
+
   it("rien d'écrit", () => {
     expect(countWords(undefined)).toBe(0);
     expect(countWords("<p></p>")).toBe(0);
